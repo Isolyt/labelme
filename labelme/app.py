@@ -35,6 +35,7 @@ from labelme.widgets import UniqueLabelQListWidget
 from labelme.widgets import ZoomWidget
 
 from . import utils
+from . import functions
 
 # FIXME
 # - [medium] Set max zoom value to something big enough for FitWidth/Window
@@ -400,6 +401,15 @@ class MainWindow(QtWidgets.QMainWindow):
             self.tr("Delete the selected polygons"),
             enabled=False,
         )
+        convert = action(
+            "Convert Dicom to PNG",
+            self.convertDicomToPng,
+            None,
+            "convert",
+            "Convert Dicom files to PNG",
+            enabled=True,
+        )
+
         duplicate = action(
             self.tr("Duplicate Polygons"),
             self.duplicateSelectedShape,
@@ -661,6 +671,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 removePoint,
                 None,
                 toggle_keep_prev_mode,
+                None,
+                convert,  # for debug (wzx)
             ),
             # menu shown at right click
             menu=(
@@ -1882,8 +1894,9 @@ class MainWindow(QtWidgets.QMainWindow):
             f"*.{fmt.data().decode()}"
             for fmt in QtGui.QImageReader.supportedImageFormats()
         ]
+        formats.append("*.dcm")  # add dicom format
         filters = self.tr("Image & Label files (%s)") % " ".join(
-            formats + [f"*{LabelFile.suffix}"]
+            formats + [f"*{LabelFile.suffix}"],
         )
         fileDialog = FileDialogPreview(self)
         fileDialog.setFileMode(FileDialogPreview.ExistingFile)
@@ -2093,6 +2106,11 @@ class MainWindow(QtWidgets.QMainWindow):
                 for action in self.actions.onShapesPresent:
                     action.setEnabled(False)
 
+    def convertDicomToPng(self):
+        logger.info("Converting DICOM to PNG...")
+        dialog = functions.Dicom2PngDialog(self)
+        dialog.exec_()
+
     def copyShape(self):
         self.canvas.endMove(copy=True)
         for shape in self.canvas.selectedShapes:
@@ -2197,6 +2215,7 @@ class MainWindow(QtWidgets.QMainWindow):
             f".{fmt.data().decode().lower()}"
             for fmt in QtGui.QImageReader.supportedImageFormats()
         ]
+        extensions.append(".dcm")  # add dicom format
 
         images = []
         for root, dirs, files in os.walk(folderPath):

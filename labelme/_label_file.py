@@ -15,6 +15,8 @@ from numpy.typing import NDArray
 from labelme import __version__
 from labelme import utils
 
+from labelme.functions.dicom2png import dcm_to_png_no_save
+
 PIL.Image.MAX_IMAGE_PIXELS = None
 
 
@@ -140,7 +142,12 @@ class LabelFile:
     @staticmethod
     def load_image_file(filename):
         try:
-            image_pil = PIL.Image.open(filename)
+            # if dicom image, we need to convert to PIL image first
+            if filename.lower().endswith(".dcm"):
+                image_array = dcm_to_png_no_save(filename)
+                image_pil = PIL.Image.fromarray(image_array)
+            else:
+                image_pil = PIL.Image.open(filename)
         except OSError:
             logger.error(f"Failed opening image file: {filename}")
             return
